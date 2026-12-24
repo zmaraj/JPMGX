@@ -3,9 +3,15 @@
 import { useEffect, useRef, type ElementType, type ReactNode } from "react";
 
 /**
- * Fades its children up into place the first time they are scrolled into view.
- * The starting and ending states live in globals.css under `[data-reveal]`, so a
- * visitor with JavaScript turned off simply sees the finished state.
+ * Fades its children up the first time they scroll into view.
+ *
+ * Directive section 13: content must remain visible if JavaScript or the animation
+ * observer fails. Three guards make that true:
+ *   - the CSS only hides `[data-reveal="pending"]`, and only when the visitor has
+ *     not asked for reduced motion;
+ *   - if IntersectionObserver is missing the element is revealed immediately;
+ *   - a failsafe timer reveals anything the observer has not fired for.
+ * A <noscript> rule in the layout covers the no-JavaScript case.
  */
 export function Reveal({
   children,
@@ -15,7 +21,7 @@ export function Reveal({
 }: {
   children: ReactNode;
   as?: ElementType;
-  /** Stagger in milliseconds, for revealing a row of cards one after another. */
+  /** Stagger in milliseconds, for revealing a row of items one after another. */
   delay?: number;
   className?: string;
 }) {
@@ -25,24 +31,42 @@ export function Reveal({
     const el = ref.current;
     if (!el) return;
 
+    const show = () => el.setAttribute("data-reveal", "in");
+
+    if (typeof IntersectionObserver === "undefined") {
+      show();
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.setAttribute("data-reveal", "in");
+            show();
             observer.unobserve(entry.target);
           }
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.05 },
     );
-
     observer.observe(el);
-    return () => observer.disconnect();
+
+    // If the observer never fires for any reason, do not leave content hidden.
+    const failsafe = window.setTimeout(show, 2500);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(failsafe);
+    };
   }, []);
 
   return (
-    <Tag ref={ref} data-reveal="" style={{ animationDelay: `${delay}ms` }} className={className}>
+    <Tag
+      ref={ref}
+      data-reveal="pending"
+      style={{ animationDelay: `${delay}ms` }}
+      className={className}
+    >
       {children}
     </Tag>
   );

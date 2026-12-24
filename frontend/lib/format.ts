@@ -33,7 +33,7 @@ export const STATE_LABEL: Record<string, string> = {
 
 export const STATE_TONE: Record<string, string> = {
   AWAITING_REVIEW: "bg-warn",
-  EXECUTED: "bg-accent",
+  EXECUTED: "bg-navy",
   APPROVED: "bg-ok",
   REJECTED: "bg-bad",
   REVISION_REQUESTED: "bg-warn",
@@ -56,4 +56,17 @@ export function fmtTextOutput(value: string): string {
 
 export function sentence(t: string): string {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+}
+
+/** Mirrors InputSpec.describe() in the backend, for showing an input's accepted range. */
+export function describeRange(spec: {
+  min: number;
+  max: number;
+  unit: string;
+  min_exclusive: boolean;
+}): string {
+  const lower = spec.min_exclusive ? ">" : "≥";
+  const trim = (n: number) => (Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(6))));
+  const unit = spec.unit ? ` ${spec.unit}` : "";
+  return `${lower} ${trim(spec.min)} and ≤ ${trim(spec.max)}${unit}`;
 }

@@ -93,7 +93,7 @@ function StartForm() {
     setBusy(true);
     try {
       const run = await api.analyze(text, files, domainId, modelId);
-      router.push(`/runs/${run.id}`);
+      router.push(`/jpmgx/runs/${run.id}`);
     } catch (err) {
       setError({ message: err instanceof Error ? err.message : "Something went wrong." });
       setBusy(false);
@@ -102,15 +102,15 @@ function StartForm() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 pb-16 pt-16">
-      <p className="text-sm font-medium text-amber-deep">New request</p>
-      <h1 className="mt-3 font-display text-[32px] font-semibold tracking-tight text-ink">Tell us about your problem</h1>
-      <p className="mt-4 text-[17px] text-muted">
+      <p className="text-sm font-medium text-steel">New request</p>
+      <h1 className="mt-3 serif text-[32px] font-semibold tracking-tight text-navy">Tell us about your problem</h1>
+      <p className="mt-4 text-[17px] text-body">
         Type it in your own words, or add a photo. If you&rsquo;re not sure what to write, try an
         example below.
       </p>
 
       <form onSubmit={submit} className="mt-10">
-        <label htmlFor="problem" className="text-sm font-medium text-ink">What&rsquo;s going on?</label>
+        <label htmlFor="problem" className="text-sm font-medium text-navy">What&rsquo;s going on?</label>
         <textarea
           id="problem"
           rows={6}
@@ -118,7 +118,7 @@ function StartForm() {
           maxLength={MAX_TEXT_CHARS}
           onChange={(e) => setText(e.target.value)}
           placeholder="For example: our DC bus capacitor bank of 20 mF dropped from 800 V to 744 V in 8 ms."
-          className="mt-2 resize-y bg-sky-deep placeholder:text-muted"
+          className="mt-2 resize-y bg-white placeholder:text-body"
         />
         <div className="mt-1.5 text-right text-xs text-faint">
           {text.length.toLocaleString()} / {MAX_TEXT_CHARS.toLocaleString()}
@@ -129,7 +129,7 @@ function StartForm() {
             <button
               type="button"
               onClick={() => setText(defaultExample.text)}
-              className="rounded-full border border-[#d5dbe5] px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink"
+              className="rounded-[2px] border border-[#cfd2cd] px-4 py-2 text-sm font-medium text-navy transition-colors hover:border-navy"
             >
               Try the {defaultExample.short} example
             </button>
@@ -141,7 +141,7 @@ function StartForm() {
                     key={e.id}
                     type="button"
                     onClick={() => setText(e.text)}
-                    className="rounded-full border border-[#d5dbe5] px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink"
+                    className="rounded-[2px] border border-[#cfd2cd] px-4 py-2 text-sm font-medium text-navy transition-colors hover:border-navy"
                   >
                     {e.short}
                   </button>
@@ -163,22 +163,22 @@ function StartForm() {
           />
           <label
             htmlFor="files"
-            className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-[#d5dbe5] px-4 py-3.5 text-sm font-medium text-ink transition-colors hover:border-accent"
+            className="flex cursor-pointer items-center gap-3 rounded-[2px] border border-dashed border-[#cfd2cd] px-4 py-3.5 text-sm font-medium text-navy transition-colors hover:border-navy"
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-base leading-none text-white">+</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] bg-navy text-base leading-none text-white">+</span>
             Add a photo
             <span className="ml-auto text-xs font-normal text-faint">
               {files.length === 0 ? "No file chosen" : `${files.length} chosen`}
             </span>
           </label>
           {files.length > 0 && (
-            <ul className="mt-3 divide-y divide-line text-sm">
+            <ul className="mt-3 divide-y divide-rule text-sm">
               {files.map((f, i) => (
                 <li key={`${f.name}-${i}`} className="flex items-center justify-between py-2">
-                  <span className="text-ink">{f.name} <span className="text-faint">· {fmtBytes(f.size)}</span></span>
+                  <span className="text-navy">{f.name} <span className="text-faint">· {fmtBytes(f.size)}</span></span>
                   <button
                     type="button"
-                    className="text-muted hover:text-ink"
+                    className="text-body hover:text-navy"
                     onClick={() => setFiles(files.filter((_, j) => j !== i))}
                   >
                     Remove
@@ -191,22 +191,22 @@ function StartForm() {
         </div>
 
         {/* Guided industry options, tucked away by default */}
-        <div className="mt-6 border-t border-line pt-6">
+        <div className="mt-6 border-t border-rule pt-6">
           {!showGuided ? (
             <button
               type="button"
               onClick={() => setShowGuided(true)}
-              className="text-sm font-medium text-accent hover:underline"
+              className="text-sm font-medium text-navy hover:underline"
             >
               Not sure what kind of problem this is? Choose your industry
             </button>
           ) : (
             <div>
-              <p className="text-sm font-medium text-ink">Choose your industry</p>
-              <p className="mt-1 text-sm text-muted">This just helps us pick the right calculation. It&rsquo;s optional.</p>
+              <p className="text-sm font-medium text-navy">Choose your industry</p>
+              <p className="mt-1 text-sm text-body">This just helps us pick the right calculation. It&rsquo;s optional.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="sector" className="text-sm font-medium text-ink">Industry</label>
+                  <label htmlFor="sector" className="text-sm font-medium text-navy">Industry</label>
                   <select id="sector" value={domainId ?? ""} onChange={(e) => chooseSector(e.target.value)} className="mt-2">
                     <option value="">Not sure</option>
                     {domains?.map((d) => (
@@ -215,13 +215,13 @@ function StartForm() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="equipment" className="text-sm font-medium text-ink">Equipment</label>
+                  <label htmlFor="equipment" className="text-sm font-medium text-navy">Equipment</label>
                   <select
                     id="equipment"
                     value={modelId ?? ""}
                     disabled={!sector}
                     onChange={(e) => setModelId(e.target.value || null)}
-                    className="mt-2 disabled:cursor-not-allowed disabled:bg-wash disabled:text-faint"
+                    className="mt-2 disabled:cursor-not-allowed disabled:bg-offwhite disabled:text-faint"
                   >
                     <option value="">{sector ? "Not sure" : "Choose an industry first"}</option>
                     {sector?.models.map((m) => (
@@ -244,7 +244,7 @@ function StartForm() {
           <button
             type="submit"
             disabled={busy || !canSubmit}
-            className="rounded-full bg-accent px-7 py-3 text-[15px] font-medium text-white transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-[#aab3c2]"
+            className="rounded-[2px] bg-navy px-7 py-3 text-[15px] font-medium text-white transition-colors hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-[#8e99a3]"
           >
             {busy ? "One moment…" : "Get my results"}
           </button>

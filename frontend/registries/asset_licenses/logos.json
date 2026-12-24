@@ -1,0 +1,16 @@
+{
+  "$comment": [
+    "Manufacturer logo registry, directive section 11.",
+    "Logos identify equipment compatibility or manufacturer selection ONLY. An entry",
+    "here does not imply that the company is an AGX customer, partner or sponsor;",
+    "`relationship` must stay 'none' unless a verified, authorized relationship exists.",
+    "",
+    "Logos must be official SVG or high-resolution PNG from an approved source, at",
+    "original proportions and approved brand colours. Recreating a logo with AI image",
+    "generation is prohibited.",
+    "",
+    "`usage_authorized` must be set by a person who has checked the manufacturer's",
+    "brand guidelines. The LogoSlot component renders nothing for an unauthorized entry."
+  ],
+  "manufacturers": []
+}

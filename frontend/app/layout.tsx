@@ -1,31 +1,32 @@
-import type { Metadata } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
-import "@fontsource-variable/bricolage-grotesque/wght.css";
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/source-serif-4";
 import "./globals.css";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: { default: "AGX Technologies", template: "%s · AGX Technologies" },
+  title: {
+    default: "AGX Technologies — Computational intelligence for engineering",
+    template: "%s · AGX Technologies",
+  },
   description:
-    "Tell us about a problem in plain language. AGX runs the right calculation, checks its own work, and leaves the final decision to a person.",
+    "AGX Technologies brings mathematics, engineering and computational intelligence together to solve real-world challenges.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#10243a",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en">
       <head>
-        {/* Scroll animations need JavaScript. Without it, show everything right away. */}
+        {/* Reveal animations are an enhancement. Without JavaScript nothing is hidden. */}
         <noscript>
-          <style>{`[data-reveal]{opacity:1 !important;transform:none !important}`}</style>
+          <style>{`[data-reveal]{opacity:1 !important;transform:none !important;animation:none !important}`}</style>
         </noscript>
       </head>
-      <body className="flex min-h-screen flex-col">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
-      </body>
+      <body className="min-h-screen">{children}</body>
     </html>
   );
 }

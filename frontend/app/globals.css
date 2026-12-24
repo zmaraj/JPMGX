@@ -1,37 +1,51 @@
 @import "tailwindcss";
 
+/**
+ * AGX Technologies design system — refinement directive V2.1.
+ *
+ * All design tokens are centralised here (section 1).
+ *
+ * Contrast was measured, not estimated, against WCAG 2.1:
+ *   #10243A on #8097BC  5.29:1  passes — the specified primary button
+ *   #FFFFFF on #8097BC  2.97:1  FAILS  — never white text on brand (section 1)
+ *   #8097BC on #FFFFFF  2.97:1  FAILS  — brand is not legible as small text
+ *   #344054 on #FFFFFF 10.46:1  passes — body text
+ *   #10243A on #FFFFFF 15.72:1  passes — links and small text
+ *
+ * So the brand colour carries identity as a SURFACE: button fills, borders, rules,
+ * chart marks, active indicators and section backgrounds. Text and links use navy.
+ *
+ * Quiet text was darkened from the directive's #607BA3 so that small labels and
+ * metadata clear 4.5:1 on every background they sit on, including the pale panel:
+ *   #566E94 (steel)  5.18:1 on white, 4.57:1 on pale  — kickers and small labels
+ *   #636E7D (faint)  5.18:1 on white, 4.57:1 on pale  — dates and metadata
+ *   #5B6574 (muted)  5.90:1 on white, 5.21:1 on pale  — secondary copy
+ * #607BA3 itself is retained for non-text use, where contrast rules do not apply.
+ */
 @theme inline {
-  --font-display: "Bricolage Grotesque Variable", var(--font-geist-sans), ui-sans-serif, sans-serif;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-app: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Neutrals, very slightly blue so they sit with the slate. */
-  --color-ink: #161b24;
-  --color-muted: #4e5767;
-  --color-faint: #7a8494;
-  --color-line: #e4e8ef;
-  --color-wash: #f6f8fc;
+  /* Brand palette, section 1. */
+  --color-brand: #8097bc;
+  --color-navy: #10243a;
+  --color-navy-deep: #0a1828;
+  --color-steel: #566e94;
+  --color-steel-light: #d5deec;
+  --color-pale: #edf1f7;
+  --color-offwhite: #fafaf8;
+  --color-body: #344054;
+  --color-rule: #d5deec;
+  --color-rule-strong: #b7c6da;
 
-  /* Primary: slate blue #4F5D75. Buttons, links, headings. */
-  --color-accent: #4f5d75;
-  --color-accent-dark: #3b4556;
-  --color-accent-soft: #e7ecf4;
-
-  /* Hero band, a lighter wash of the same blue. */
-  --color-sky: #e3eaf5;
-  --color-sky-deep: #c8d5ea;
-
-  /* Secondary: a warm amber, so the page isn't blue on blue. Used sparingly. */
-  --color-amber: #d98e4a;
-  --color-amber-deep: #b9722f;
-  --color-amber-soft: #fbf0e4;
-
-  /* Dark surface #2D3A52 for the footer and feature cards. Text on it flips light. */
-  --color-surface: #2d3a52;
-  --color-surface-deep: #222c40;
-  --color-on-surface: #e9edf4;
-  --color-on-surface-muted: #a7b0c2;
-  --color-on-surface-line: rgba(255, 255, 255, 0.14);
+  /* Quiet text, and text on navy. Derived from the palette above. */
+  --color-muted: #5b6574;
+  --color-faint: #636e7d;
+  --color-on-navy: #d5deec;
+  --color-on-navy-muted: #9fb0c7;
+  --color-on-navy-rule: rgba(213, 222, 236, 0.22);
 
   --color-ok: #2f6f55;
   --color-warn: #8a5a00;
@@ -40,158 +54,186 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--color-wash);
-  color: var(--color-ink);
+  background: #ffffff;
+  color: var(--color-body);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.6;
-  font-feature-settings: "cv11", "ss03";
+  font-size: 18px;
+  line-height: 1.65;
+  font-synthesis-weight: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The engineering application keeps Inter, which is better suited to dense data. */
+.app-type {
+  font-family: var(--font-app);
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 17px;
+  }
 }
 
 ::selection {
-  background: var(--color-sky-deep);
+  background: var(--color-steel-light);
+  color: var(--color-navy);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-navy);
   outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* --- Typography --------------------------------------------------------------
+   Source Serif 4 is retained for editorial headings (section 2). */
+
+.serif {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--color-navy);
+}
+
+/* Hero: 38-48px mobile, 52-64px tablet, 72-88px desktop (section 2). */
+.h-hero {
+  font-size: clamp(2.375rem, 6.4vw, 5.5rem);
+  line-height: 1.04;
+}
+
+/* Section headings: 36-52px. */
+.h-section {
+  font-size: clamp(2rem, 3.8vw, 3.25rem);
+  line-height: 1.12;
+}
+
+.h-sub {
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  line-height: 1.22;
+}
+
+/* Comfortable measure: roughly 60-70 characters (section 3). */
+.measure {
+  max-width: 38rem;
+}
+
+.measure-wide {
+  max-width: 46rem;
 }
 
 .num {
   font-variant-numeric: tabular-nums;
-  font-family: var(--font-mono);
 }
 
-/* --- Motion ------------------------------------------------------------------ */
+/* --- Motion -----------------------------------------------------------------
+   Section 13: motion supports storytelling; content must never depend on it.
+   The reveal only ever *adds* emphasis — the base state is fully visible, so a
+   failed observer, a blocked script or reduced motion all leave content readable. */
 
-/* Elements wrapped in <Reveal> start offset and animate in when scrolled into view.
-   Without JavaScript the <noscript> rule in the layout makes them visible instead. */
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(18px);
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="pending"] {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  [data-reveal="in"] {
+    animation: reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
 }
 
-[data-reveal="in"] {
-  animation: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes reveal-up {
+@keyframes reveal {
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-@keyframes float-slow {
-  50% {
-    transform: translateY(-9px);
-  }
-}
-
-@keyframes pulse-ring {
-  0% {
-    r: 5;
-    opacity: 0.55;
-  }
-  70% {
-    r: 17;
-    opacity: 0;
-  }
-  100% {
-    r: 17;
-    opacity: 0;
-  }
-}
-
-@keyframes dash-run {
-  to {
-    stroke-dashoffset: -28;
-  }
-}
-
-.float-slow {
-  animation: float-slow 7s ease-in-out infinite;
-}
-
-.pulse-ring {
-  animation: pulse-ring 2.6s ease-out infinite;
-}
-
-.dash-run {
-  stroke-dasharray: 5 9;
-  animation: dash-run 1.4s linear infinite;
-}
-
-/* Cards that lift slightly on hover. */
-.lift {
-  transition:
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.25s ease;
-}
-
-.lift:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 18px 34px -22px rgba(22, 27, 36, 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  [data-reveal],
-  [data-reveal="in"] {
-    opacity: 1;
-    transform: none;
-    animation: none;
-  }
-  .float-slow,
-  .pulse-ring,
-  .dash-run {
-    animation: none;
-  }
-  .lift:hover {
-    transform: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
-/* --- Form controls ----------------------------------------------------------- */
+/* --- Form controls, section 8 ------------------------------------------------ */
 
 input[type="number"],
 input[type="text"],
+input[type="email"],
 select,
 textarea {
   width: 100%;
-  border: 1px solid #d5dbe5;
+  min-height: 44px;
+  border: 1px solid var(--color-rule-strong);
   background: #fff;
-  padding: 0.7rem 0.9rem;
-  border-radius: 12px;
-  color: var(--color-ink);
+  padding: 0.625rem 0.875rem;
+  border-radius: 8px;
+  color: var(--color-body);
   font: inherit;
+  font-size: 16px; /* iOS Safari zooms into anything smaller on focus. */
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+input[type="number"]:hover,
+input[type="text"]:hover,
+input[type="email"]:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-steel);
+}
+
+/* Native select behaviour is preserved; only the chevron and frame are restyled. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%2310243A' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  padding-right: 2.5rem;
+  cursor: pointer;
 }
 
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 0;
-  border-color: var(--color-accent);
+  outline: none;
+  border-color: var(--color-navy);
+  box-shadow: 0 0 0 3px rgba(128, 151, 188, 0.35);
 }
 
-/* Range sliders, used by the live demo on the home page. */
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--color-pale);
+  color: var(--color-faint);
+  border-color: var(--color-rule);
+  cursor: not-allowed;
+}
+
+/* Parameter sliders in the workbench and the homepage demonstration. */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
+  height: 4px;
+  min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--color-sky-deep);
+  background: var(--color-steel-light);
   cursor: pointer;
 }
 
@@ -200,28 +242,27 @@ input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   height: 20px;
   width: 20px;
-  border-radius: 999px;
-  background: var(--color-accent);
-  border: 3px solid #fff;
-  box-shadow: 0 1px 5px rgba(22, 27, 36, 0.3);
-  transition: transform 0.15s ease;
+  border-radius: 50%;
+  background: var(--color-brand);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--color-rule-strong);
+  transition: background-color 0.18s ease;
 }
 
 input[type="range"]:hover::-webkit-slider-thumb {
-  transform: scale(1.12);
+  background: var(--color-steel);
 }
 
 input[type="range"]::-moz-range-thumb {
-  height: 14px;
-  width: 14px;
-  border-radius: 999px;
-  background: var(--color-accent);
-  border: 3px solid #fff;
-  box-shadow: 0 1px 5px rgba(22, 27, 36, 0.3);
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: var(--color-brand);
+  border: 2px solid #fff;
 }
 
 input[type="range"]:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -231,4 +272,25 @@ details > summary {
 }
 details > summary::-webkit-details-marker {
   display: none;
+}
+
+/* --- Print ------------------------------------------------------------------- */
+
+@media print {
+  header,
+  footer,
+  [role="tablist"],
+  [data-print-hide] {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  section {
+    break-inside: avoid;
+  }
 }

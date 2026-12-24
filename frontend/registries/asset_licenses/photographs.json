@@ -1,0 +1,23 @@
+{
+  "$comment": [
+    "Asset licence registry, directive sections 10 and 34.",
+    "Every published photograph must have an entry here recording source, copyright,",
+    "licence and attribution BEFORE it is referenced by the site. The Photograph",
+    "component reads this file at build time: an asset with no entry renders as an",
+    "unfilled slot rather than silently publishing an unlicensed image.",
+    "",
+    "AI-generated photographs are prohibited (section 10). Images found through an",
+    "internet search must not be assumed to be licensed for commercial use.",
+    "",
+    "To add an asset: place the file in frontend/public/photographs/, add an entry",
+    "below with every field completed, and set status to 'cleared'.",
+    "",
+    "Acceptable sources: authorized manufacturer media libraries, official press kits,",
+    "licensed commercial photography, appropriately licensed Wikimedia Commons assets,",
+    "public-domain scientific or government imagery, original AGX photography.",
+    "",
+    "Hero video footage goes in `videos` (directive section 6): real, licensed engineering footage, 15-30s, seamless loop, natural colour, no AI-generated footage. Supply mp4 and ideally webm plus a poster still, then set status to 'cleared'. HeroMedia falls back to a static editorial treatment until then."
+  ],
+  "assets": [],
+  "videos": []
+}

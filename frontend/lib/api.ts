@@ -1,4 +1,18 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+/**
+ * Where the browser sends calculation requests.
+ *
+ * The default is this site's own origin, handled by the proxy in
+ * `app/api/agx/[...path]/route.ts`, which forwards to whatever `AGX_API_URL` points
+ * at on the server. A public deployment must never hand the visitor a bare address
+ * such as http://127.0.0.1:8000, because that resolves to the visitor's own machine.
+ *
+ * `NEXT_PUBLIC_API_URL` overrides this and makes the browser call the service
+ * directly. That is for local development only, and requires matching CORS origins.
+ */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api/agx";
+
+/** How long the browser waits before giving up on a request. */
+const REQUEST_TIMEOUT_MS = 25_000;
 
 export type InputSpec = {
   key: string;
@@ -109,10 +123,16 @@ export class ApiError extends Error {
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
-  } catch {
+    res = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      ...init,
+    });
+  } catch (err) {
     throw new ApiError(
-      "Cannot reach the AGX service. Make sure the backend is running (see the README).",
+      err instanceof Error && err.name === "TimeoutError"
+        ? "The calculation service did not respond in time. Please try again."
+        : "Cannot reach the calculation service. If you are running AGX locally, check that the backend is started (see the README).",
       0,
     );
   }
@@ -136,6 +156,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   health: () => request<Health>("/health"),
   models: () => request<{ models: ModelInfo[] }>("/models").then((r) => r.models),
+  model: (id: string) => request<ModelInfo>(`/models/${encodeURIComponent(id)}`),
   domains: () => request<{ domains: Domain[] }>("/domains").then((r) => r.domains),
   runs: () => request<{ runs: RunSummary[] }>("/runs").then((r) => r.runs),
   run: (id: string) => request<Run>(`/runs/${encodeURIComponent(id)}`),
