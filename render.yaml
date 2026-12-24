@@ -1,10 +1,12 @@
-# Render blueprint for the AGX calculation service.
+# AGX Technologies — the calculation service on Render.
 #
-# This deploys the BACKEND only. The Next.js frontend goes to Vercel, which talks to
-# this service server-side through its own /api/agx proxy, so the two are configured
-# independently and this service never needs to be called from a browser.
+# This blueprint deploys the BACKEND only. The Next.js site goes to Vercel, whose
+# free tier never sleeps, so the website is always instant. See DEPLOY.md.
 #
-# To use: Render dashboard -> New -> Blueprint -> point at this repository.
+# Vercel talks to this service server-side through its own /api/agx proxy, so this
+# service is never called from a browser and needs no CORS configuration.
+#
+# To use: Render dashboard -> New -> Blueprint -> select this repository.
 
 services:
   - type: web
@@ -14,30 +16,33 @@ services:
     rootDir: backend
     buildCommand: pip install -e .
     startCommand: uvicorn agx.api.main:app --host 0.0.0.0 --port $PORT
+
+    # Also the endpoint to point an uptime pinger at, which is what keeps the free
+    # instance from idling out. See "Keeping it awake" in DEPLOY.md.
     healthCheckPath: /health
+
     envVars:
       - key: PYTHON_VERSION
         value: "3.12"
 
-      # The frontend reaches this service server-side, so no browser origin needs
-      # cross-origin access. Left narrow deliberately.
+      # Only the Vercel deployment reaches this service, and it does so server-side,
+      # so no browser origin needs cross-origin access. Kept narrow deliberately.
       - key: AGX_CORS_ORIGINS
         value: "http://localhost:3000"
 
       # Where the SQLite database lives.
       #
-      # On the free plan the filesystem is EPHEMERAL: this file is destroyed on every
-      # deploy and on every restart after an idle spin-down, so saved requests do not
-      # survive. That is acceptable for a public demonstration using synthetic values,
-      # which is what /legal/security says this release is for.
+      # The free filesystem is EPHEMERAL: this file is destroyed on every deploy, and
+      # on every restart after an idle spin-down. Calculations are unaffected; only
+      # the list of past requests empties. Keeping the service awake (DEPLOY.md) means
+      # history then survives until the next deploy rather than every quiet hour.
       #
-      # To keep request history, attach a persistent disk (a paid Render feature) and
-      # point AGX_DB at it by uncommenting the disk block and the value below:
+      # For history that survives deploys, attach a persistent disk (paid) by
+      # uncommenting the disk block below and this value with it.
       #
-      #   - key: AGX_DB
-      #     value: /var/data/agx.db
-      #
-      # disk:
-      #   name: agx-data
-      #   mountPath: /var/data
-      #   sizeGB: 1
+      # - key: AGX_DB
+      #   value: /var/data/agx.db
+    # disk:
+    #   name: agx-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

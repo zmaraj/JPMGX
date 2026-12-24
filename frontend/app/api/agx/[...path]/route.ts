@@ -11,8 +11,31 @@ import type { NextRequest } from "next/server";
  * for CORS between the two.
  */
 
-const UPSTREAM = (process.env.AGX_API_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
-const TIMEOUT_MS = Number(process.env.AGX_API_TIMEOUT_MS ?? 20_000);
+/**
+ * Where the calculation service lives, from the server environment only.
+ *
+ * Accepts either a full URL or a bare hostname. Render's blueprint wires services
+ * together with `fromService`, which yields a hostname with no scheme, so a bare
+ * host is normalised to https rather than failing. A host that is plainly local
+ * stays on http so development keeps working.
+ */
+function resolveUpstream(raw: string): string {
+  const value = raw.trim().replace(/\/+$/, "");
+  if (/^https?:\/\//i.test(value)) return value;
+  const local = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/i.test(value);
+  return `${local ? "http" : "https"}://${value}`;
+}
+
+const UPSTREAM = resolveUpstream(process.env.AGX_API_URL ?? "http://127.0.0.1:8000");
+/**
+ * How long to wait for the calculation service.
+ *
+ * Generous on purpose. In normal operation a response takes milliseconds, so this
+ * only matters when something is wrong — and the thing most likely to be wrong is a
+ * free-tier host waking from idle, which can take the better part of a minute.
+ * Waiting beats showing an error to someone whose request would have succeeded.
+ */
+const TIMEOUT_MS = Number(process.env.AGX_API_TIMEOUT_MS ?? 45_000);
 
 /** Headers worth passing upstream. Hop-by-hop and host headers are dropped. */
 const FORWARD_REQUEST_HEADERS = ["content-type", "accept"];
@@ -55,6 +78,15 @@ function permitted(method: string, path: string[]): boolean {
 }
 
 export const dynamic = "force-dynamic";
+
+/**
+ * Serverless platforms cut a function off at their own limit, which defaults lower
+ * than TIMEOUT_MS above. Without this the platform kills the request first and the
+ * visitor gets its error page instead of the structured message below. Raising it
+ * keeps the handling in this file, where a failure is reported honestly rather than
+ * being dressed up as a result.
+ */
+export const maxDuration = 60;
 
 async function proxy(req: NextRequest, path: string[]) {
   if (!permitted(req.method, path)) {

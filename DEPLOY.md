@@ -1,90 +1,133 @@
 # Deploying AGX Technologies
 
-Two pieces go to two places:
+Free, and effectively always up.
 
-| Part | Goes to | Why |
+| Part | Host | Sleeps? |
 |---|---|---|
-| `frontend/` — Next.js site and JPMGX app | **Vercel** | Built by the Next.js team; free; redeploys on push |
-| `backend/` — FastAPI calculation service | **Render** | Needs a long-running Python process, which Vercel does not provide |
+| `frontend/` — the site and JPMGX workbench | **Vercel** (free) | Never |
+| `backend/` — the calculation service | **Render** (free) | Only if nothing pings it |
 
-They are connected by one setting. The browser only ever talks to Vercel; Vercel's
-server talks to Render through the proxy at `/api/agx`. The calculation service is
-never called from a browser, so it needs no CORS configuration and does not have to
-be guessable.
+The site is the thing visitors see first, so it goes on the host that never sleeps.
+The calculation service sits on Render's free plan, which idles out after about 15
+minutes — so a free uptime pinger keeps it awake. Step 4 covers that, and it is the
+step that makes the difference between "instant" and "wait a minute".
+
+The browser only ever talks to Vercel. Vercel talks to Render server-side through
+its own `/api/agx` proxy, so the calculation service is never reached from a browser
+and needs no CORS configuration.
 
 ---
 
-## Step 1 — Backend to Render
+## Step 1 — Push
 
-1. Sign in at **render.com** with GitHub.
-2. **New → Blueprint**, pick the `zmaraj/JPMGX` repository. Render reads `render.yaml`.
-3. Approve. It runs `pip install -e .` then
-   `uvicorn agx.api.main:app --host 0.0.0.0 --port $PORT` from `backend/`.
-4. When it finishes, copy the service URL, e.g. `https://agx-api.onrender.com`.
+Render and Vercel both read the repository, so the configuration has to be there.
+
+```
+git commit -m "Add deployment configuration" && git push
+```
+
+## Step 2 — Calculation service on Render
+
+1. **render.com** → **Get Started** → sign in with GitHub → authorise `zmaraj/JPMGX`.
+2. Dashboard → **New → Blueprint** → pick `zmaraj/JPMGX`. It reads `render.yaml`.
+3. Name the group `agx`, click **Apply**. The build takes about two minutes.
+4. Copy the service URL, e.g. `https://agx-api.onrender.com`.
 5. Check it: open `https://<your-url>/health`. You want
    `{"status":"ok","models":6,"domains":5,...}`.
 
-If you prefer a different host, `backend/Dockerfile` works on anything that takes a
-container (Fly.io, Railway, Cloud Run).
+## Step 3 — Website on Vercel
 
-## Step 2 — Frontend to Vercel
-
-1. Sign in at **vercel.com** with GitHub, **Add New → Project**, import `zmaraj/JPMGX`.
-2. **Set Root Directory to `frontend`.** This is the one setting people miss — the
-   repository root has no `package.json`, so the build fails without it. Framework
-   detection and build commands can stay as Vercel suggests.
+1. **vercel.com** → sign in with GitHub → **Add New → Project** → import `zmaraj/JPMGX`.
+2. **Set Root Directory to `frontend`.** This is the step people miss. There is no
+   `package.json` at the repository root, so the build fails without it. Everything
+   else Vercel detects correctly.
 3. Add one environment variable:
 
    | Name | Value |
    |---|---|
-   | `AGX_API_URL` | `https://agx-api.onrender.com` (your Step 1 URL, no trailing slash) |
+   | `AGX_API_URL` | your Render URL from Step 2 |
 
-   **Do not add `NEXT_PUBLIC_API_URL`.** It is compiled into the JavaScript sent to
-   every visitor, so setting it to a localhost address points visitors at their own
-   machine. It exists for local development only.
-4. Deploy.
+   **Do not add `NEXT_PUBLIC_API_URL`.** Anything with that prefix is compiled into
+   the JavaScript every visitor downloads, so a localhost value there tells people's
+   browsers to call their own machine.
+4. **Deploy.** About two minutes.
 
-## Step 3 — Check it end to end
+## Step 4 — Keep the API awake
 
-On the live site:
+Without this, the first calculation after a quiet period waits roughly 50 seconds
+while Render wakes up. A request every ten minutes prevents the service idling out.
 
-- Homepage hero animates, and the equations drift slowly.
-- The HVAC demonstration on the homepage returns numbers when you move a slider.
-  That proves Vercel is reaching Render.
+1. Go to **cron-job.org** and create a free account (UptimeRobot works the same way).
+2. **Create cronjob**:
+   - URL: `https://<your-render-url>/health`
+   - Schedule: **every 10 minutes**
+   - Save and enable.
+3. The dashboard should show successful 200 responses from then on.
+
+`/health` is a cheap endpoint that touches no database, so pinging it costs nothing
+meaningful.
+
+**One thing to watch:** Render's free tier includes a monthly pool of instance hours,
+roughly enough for a single service to run continuously. Keeping `agx-api` awake uses
+most of that pool, so do not also keep a second free Render service awake — that is
+part of why the website belongs on Vercel rather than alongside it.
+
+## Step 5 — Check it end to end
+
+On the Vercel URL:
+
+- The homepage loads immediately, and the hero equations drift slowly.
+- The HVAC demonstration returns numbers when you move a slider. **This is the one
+  that matters** — it proves Vercel is reaching Render.
 - `/jpmgx/start` loads the industry list.
-- Submit the compressor example and run it through to a decision.
+- Submit the compressor example and take it through to a decision.
 
-If the demonstration says "Service unavailable", `AGX_API_URL` is wrong or the Render
-service is asleep. Open `https://<render-url>/health` directly to tell which.
+Every push to `main` now redeploys both automatically.
 
 ---
 
-## Things to know before you share the link
+## Why this split
 
-**The first visit after idle is slow.** Render's free plan spins the service down
-after about 15 minutes of no traffic. The next request takes roughly 50 seconds to
-wake it. The site still loads instantly; only the calculation parts wait. Paid plans
-remove this.
+| Setup | Site speed | Cost |
+|---|---|---|
+| **Vercel + Render + pinger** | Instant, always | Free |
+| Vercel + Render, no pinger | Instant, but first calculation waits ~50s | Free |
+| Everything on Render, no pinger | **Whole site** waits ~50s after idle | Free |
+| Everything on Render, paid | Instant | $7/month per service |
 
-**Saved requests do not survive a restart.** The free plan's filesystem is ephemeral,
-so the SQLite database is wiped on each deploy and each spin-down. Calculations work
-exactly the same, but request history resets. To keep history, attach a Render disk
-(paid) and set `AGX_DB` to a path on it — both are prepared and commented in
-`render.yaml`. The longer-term answer is PostgreSQL, as the architecture directive
-already anticipates.
+The third row is why the site is not on Render: when the website sleeps too, a
+visitor gets a blank tab rather than a page with one slow panel.
+
+## If something is wrong
+
+**The demonstration says "Service unavailable."** Open the Render `/health` URL
+directly. If that works, the link is the problem: check Vercel → Settings →
+Environment Variables → `AGX_API_URL`, then redeploy (Vercel does not apply
+environment changes to an existing build). If `/health` itself fails, read the
+Render logs.
+
+**The Vercel build fails.** Root Directory is almost certainly not set to `frontend`.
+
+**A calculation hangs then errors.** Render was asleep and took longer than the
+proxy's 45-second limit. Set up Step 4, or just try again — it will be awake now.
+
+## What is still true on the free tier
+
+**Request history resets on each deploy.** The free filesystem is ephemeral. With the
+pinger running, history survives between deploys rather than emptying every quiet
+hour, but a deploy still clears it. Calculations are completely unaffected. The fix
+is a Render persistent disk (paid, commented into `render.yaml`) or PostgreSQL, which
+the architecture directive already anticipates.
 
 **There is no sign-in, and requests are not separated between clients.** Anyone with
-the link can read every request submitted on that deployment. This is stated on
-`/legal/security`. Use synthetic or non-confidential values until authentication and
-client separation exist.
-
-**The proxy is not authentication.** `frontend/app/api/agx/[...path]/route.ts`
-restricts which upstream routes are reachable, which stops `/docs` and anything
-unlisted being exposed, but it does not identify who is calling. If you deploy
-somewhere carrying real client work, remove `GET /runs` and `GET /runs/{id}` from the
-allowlist until access control is built.
+the link can read every request on that deployment. This is stated on
+`/legal/security`. Keep to synthetic or non-confidential values until authentication
+exists. If the deployment ever carries real client work, remove `GET /runs` and
+`GET /runs/{id}` from the allowlist in `frontend/app/api/agx/[...path]/route.ts`
+first — the proxy restricts which routes are reachable, but it does not identify who
+is calling.
 
 ## Costs
 
-Both free tiers cover this. Nothing above needs a paid plan unless you want the
-always-on service or persistent history, which are called out individually.
+Nothing above costs anything. Payment only enters if you later want persistent
+request history or want to drop the pinger.
