@@ -40,7 +40,7 @@ export function ServiceStatus() {
             setError(null);
             setAttempt((a) => a + 1);
           }}
-          className="mt-3 rounded-[2px] border border-rule-strong px-3.5 py-1.5 text-[13px] font-medium text-navy transition-colors hover:border-navy hover:text-navy"
+          className="mt-3 rounded-lg border border-rule-strong px-3.5 py-1.5 text-[13px] font-medium text-navy transition-colors hover:border-navy hover:text-navy"
         >
           Check again
         </button>

@@ -53,7 +53,7 @@ export default function HomePage() {
   return (
     <>
       {/* 1 — Hero */}
-      <HeroMedia overlayLabel="Engineering operations">
+      <HeroMedia overlayLabel="Mathematics in motion">
         <Container>
           <div className="max-w-4xl">
             <h1 className="serif h-hero !text-white">Complex problems. Clear solutions.</h1>

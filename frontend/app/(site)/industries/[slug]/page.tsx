@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Photograph } from "@/components/Photograph";
+import { Schematic } from "@/components/Schematic";
 import { DomainModels } from "@/components/DomainModels";
 import { ButtonLink, Container, Kicker, TextLink } from "@/components/primitives";
 import { INDUSTRIES, getIndustry } from "@/lib/industries";
@@ -54,6 +55,17 @@ export default async function IndustryPage({ params }: PageProps<"/industries/[s
           priority
           sizes="100vw"
           className="w-full"
+          // Until a licensed photograph is cleared, show the schematic for this
+          // industry's model rather than leaving the band empty (V3.0 section 4).
+          fallback={
+            industry.schematic ? (
+              <Container className="py-10">
+                <div className="mx-auto max-w-2xl">
+                  <Schematic kind={industry.schematic} aspect="16/9" />
+                </div>
+              </Container>
+            ) : null
+          }
         />
       </div>
 

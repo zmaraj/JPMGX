@@ -100,6 +100,27 @@ export type RunSummary = {
   model_id: string | null;
   decision: string | null;
 };
+export type CustomRequestInput = {
+  industry_id: string;
+  industry_name: string;
+  catalogue_version: string;
+  problem_text: string;
+  equipment?: string;
+  technical_info?: string;
+  requested_outputs?: string[];
+  missing_parameters?: string;
+};
+export type CustomRequestRecord = {
+  id: string;
+  created_at: string;
+  state: string;
+  industry_id: string;
+  industry_name: string;
+  equipment: string | null;
+  problem_text: string;
+  requested_outputs: string[];
+  events: RunEvent[];
+};
 export type Health = {
   status: string;
   models: number;
@@ -174,6 +195,13 @@ export const api = {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ model_id: modelId, inputs }),
+    }),
+  /** Records a problem that has no qualified model. Calculates nothing (V3.0 §9). */
+  createCustomRequest: (body: CustomRequestInput) =>
+    request<CustomRequestRecord>("/custom-requests", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
     }),
   execute: (id: string, modelId: string, values: Record<string, number>) =>
     request<Run>(`/runs/${encodeURIComponent(id)}/execute`, {

@@ -311,3 +311,248 @@ photographs, and that gap is real.
 (§19.14) and desktop/mobile screenshot capture (§19.15). Responsive behaviour was
 checked by auditing breakpoint rules and overflow, which §19 is explicit is not the same
 thing as testing on a device.
+
+---
+
+# V3.1 — Mathematics in motion
+
+The hero background now renders animated mathematics. Everything from the earlier
+directives is preserved; the only change to existing behaviour is that the hero's
+static editorial field was replaced by the animation, and the pause control now governs
+whichever background is active.
+
+> **Version note.** This directive asks to preserve "all requirements of the V3.0
+> directive". No V3.0 was supplied to me — what I hold is the original redesign
+> directive and V2.1 — so those are what has been preserved. If a V3.0 exists, send it
+> and I will reconcile against it.
+
+## What was built
+
+`components/AnimatedHeroBackground.tsx`, integrated into `HeroMedia.tsx`.
+
+Five layers, as §4 specifies:
+
+| Layer | Content | Technique |
+|---|---|---|
+| 1 | Wave surface in perspective, layered contour rings | Canvas 2D |
+| 2 | Equations and matrices drifting horizontally and diagonally | KaTeX → DOM |
+| 3 | Constants and computed readouts | KaTeX → DOM |
+| 4 | Vector field, live damped step response | Canvas 2D |
+| 5 | Headline, supporting line, calls to action | parent, stationary |
+
+**Architecture.** Canvas 2D for the field layers, as §6 prefers — nothing here needs 3D.
+Equations are typeset **once** on mount and cached as HTML; during animation only
+`transform` and `opacity` are written, directly to the DOM nodes. React performs **zero
+re-renders per frame**, and the moves composite on the GPU.
+
+**KaTeX is dynamically imported**, so it never blocks first paint — verified to sit in
+its own 260 KB async chunk rather than the initial bundle. The canvas layers start
+immediately and the equations fade in once typesetting finishes. If KaTeX fails to load
+the field layers carry the hero on their own.
+
+Parallax comes from three depth bands with different opacity, scale and speed. Density is
+weighted toward the right on desktop with a `destination-out` gradient (§5), and a navy
+gradient sits behind the headline for readability.
+
+## Mathematical content (§3)
+
+`lib/mathContent.ts` — 36 expressions across calculus, linear algebra, ODEs and PDEs,
+Laplace analysis, Heaviside operational calculus, Fourier analysis, electrical,
+transmission lines, electromagnetics, mechanical, thermodynamics, control systems,
+probability and optimization. Public textbook mathematics only; no proprietary algorithm
+and no client data.
+
+14 constants at their accepted values, with the SI defining constants exact.
+
+Eight readouts. **Six were run against the platform's own models and corrected to the
+values the service actually returns** — my first drafts of two were wrong:
+
+| Readout | Drafted | Actual | Source |
+|---|---|---|---|
+| `d_LOS` | 391.2 km | **448.1 km** | `radio_horizon_v1`, 10 668 m and a 30 m mast |
+| `T/W` | 1.24 at 3800 RPM | **1.22 at 5800 RPM** | `drone_hover_v1`, 1 kg (3800 RPM gives 0.53) |
+
+The damping ratio and natural frequency are standard illustrative control values and are
+labelled as such in the source, not presented as model output.
+
+## A correctness check that found a real bug
+
+`npm run check:math` typesets every expression, constant and readout with
+`throwOnError` and `strict: "error"`. It immediately caught one: the duty unit `%` is
+LaTeX's comment character, so **"duty = 30.0 %" would have rendered as "duty = 30.0"**
+with the unit silently swallowed. Escaped to `\%`. All 58 items now typeset cleanly.
+
+A parser cannot judge whether physics is right — that was reviewed by hand — but it does
+catch malformed LaTeX before it reaches the page as an error glyph.
+
+## Verification — measured
+
+| Check | Result |
+|---|---|
+| `npm run check:math` | **58 items, all typeset cleanly** (36 expressions, 14 constants, 8 readouts) |
+| `npm run lint` | clean |
+| `npm run build` | clean, 21 routes |
+| Backend `pytest` | **134 passed, 1 skipped** — unchanged |
+| All 13 pages | HTTP 200 |
+| Proxy allowlist | `/health` 200, `/docs` 404 — unchanged |
+| HVAC demonstration | live `/simulate` correct, 7 checks pass |
+| KaTeX placement | isolated 260 KB async chunk, absent from the initial bundle |
+| Background inertness | one `pointer-events-none` host wrapping the canvas and both DOM layers; no pointer handlers on either; pointer listener is on `window` and `passive` |
+| Dev perf readout | present in development, **0 occurrences in production HTML** |
+| §10 still holds | 0 occurrences of developer text or registry paths in production |
+
+§6 requirement list, each confirmed present in source: `requestAnimationFrame` loop,
+`ResizeObserver`, device-pixel-ratio handling capped at 2 (1.5 on mobile), pause honoured
+inside the loop, reduced-motion static frame, `visibilitychange` suspension,
+`cancelAnimationFrame` and observer/listener teardown on unmount.
+
+Per-frame work, counted from the source: desktop draws 16 surface polylines, 7 contour
+rings, a 52 px vector grid and a 120-point response trace, and moves 25 DOM nodes.
+Mobile drops to 10 polylines, 4 rings, a 64 px grid and 11 nodes.
+
+## Deliverables I could not produce
+
+§9 asks for a screen recording, desktop and mobile screenshots, actual performance
+measurements and browser test results. **I cannot capture video or screenshots, and I
+cannot drive a real browser**, so none of those four were produced and none should be
+taken as delivered.
+
+What I did instead, so the measurements are one step away rather than absent: the hero
+carries a **development-only frame-time readout** showing live fps and milliseconds
+beside the pause control. Run `npm run dev`, open the homepage, and it reports real
+numbers from the actual device — including on a phone over the network address. It is
+compiled out of production, verified above.
+
+The figures above are therefore either statically measured (bundle sizes, chunk
+placement, draw counts) or functional results from the running server. No frame rate is
+claimed, because I have not observed one.
+
+## Still outstanding from earlier directives
+
+Photography and video remain unsupplied — eleven photo slots and one video slot. The
+animated hero means the homepage no longer depends on hero footage, but the industry and
+section slots still show schematics where photographs belong. Physical iPhone Safari and
+Android Chrome testing has still not been performed.
+
+---
+
+# V3.0 + V3.2
+
+V3.0 arrived with V3.2, so both are addressed here. No redesign was performed; the
+palette, typography, navigation and animation architecture are unchanged.
+
+## V3.2 — animation refinement
+
+Applied exactly as specified, plus three defects the directive's section 8 pointed at:
+
+| Item | Change |
+|---|---|
+| §1 speed | `0.012` → `0.002`, a 83% reduction |
+| §2 brightness | `DEPTH` opacities now 0.35 / 0.65 / 0.95; expressions pure white |
+| §3 size | `.agx-eq` 1.45rem (1.125rem mobile), `.agx-num` 1.125rem (0.95rem mobile) |
+| §4 masking | Canvas weighting clears by 55% of width instead of 72%; the DOM scrim is now a localised gradient reaching zero at 62%, replacing two full-width navy washes |
+| §5 density | 12 expressions and 7 readouts on desktop, 6 and 3 on mobile |
+
+**§5 measured widths.** Equations are now measured with `getBoundingClientRect`, with
+the depth scale divided back out to recover the untransformed size. Expressions and
+readouts are then laid out as **one** set of vertical lanes sized in proportion to each
+item's measured height, so two moving items can never occupy the same band. The
+diagonal drift was converted from a fraction of viewport height to a bounded ±7px so it
+cannot breach lane spacing. Measurement re-runs on `document.fonts.ready`, because
+measuring before KaTeX's own fonts load returns fallback metrics and misplaces the lanes.
+
+**Three real defects fixed under §8:**
+
+1. **Pause did not stop the pointer parallax.** The easing ran regardless, so a paused
+   hero still drifted with the mouse. Now gated on the pause flag.
+2. **Reduced motion did not redraw after a resize.** The single static frame was drawn
+   once; resizing left it stretched and stale. `resize()` now re-renders it.
+3. **The development readout called `setState` on every frame** — precisely the waste
+   §8 warns about. Throttled to four times a second.
+
+## V3.0 — targeted improvements
+
+**§3 clipped schematic — diagnosis confirmed.** The approval circle sits at `cx=278`
+with `r=10`, reaching x=288 in a 280-unit box, and its label reached x≈305. The process
+drawing now uses `viewBox="0 0 320 190"`; the other six get `"-8 -8 296 206"` for eight
+units of padding on each side. `preserveAspectRatio="xMidYMid meet"` is set throughout.
+
+The caption moved out of an absolutely-positioned overlay into a `<figcaption>` below the
+drawing. The duplication was an accessibility one: the SVG carried an `aria-label` saying
+the same thing as the caption, so it was announced twice. With a caption shown the
+graphic is now `aria-hidden` and the figure/figcaption pairing carries the name.
+**Verified in the production HTML: exactly one visible `<figcaption>`.**
+
+**§6 application header** rebuilt at 80px with a 28-36px navigation gap, "Powered by AGX
+Technologies" under the wordmark, centred navigation separated from the brand by a rule,
+"New request" as a primary steel-blue button, and "Back to AGX Technologies" replacing
+the lowercase `agxtechnologies` link. Mobile keeps the brand and the primary action on
+one row with navigation in a collapsible panel.
+
+**§7 industry catalogue.** `lib/industryCatalogue.ts` — **42 sectors, verified unique
+ids**, grouped into the five specified groups, each with search synonyms and, where
+useful, equipment categories. 16 map to a computational domain; **26 have none and route
+to a custom assessment**. Every `domainIds` value was checked against the live registry
+and matches exactly (`aerospace, fluids, hvac, power, surveillance`).
+
+**§8 searchable selector.** `IndustrySelect.tsx` is a combobox shown immediately as
+section 1 of the form — the "Not sure what kind of problem this is?" gate is gone. It
+searches names and synonyms with ranked scoring, groups results under sector headings,
+and supports arrows, Enter, Escape, Home and End with `aria-activedescendant` and
+scroll-into-view.
+
+**§9 and §14 custom requests, with backend support first.** A `custom_requests` table,
+`POST/GET /custom-requests`, and `/jpmgx/requests/[id]`. The separation §14 demands is
+enforced and tested: an intake industry id is stored only on the custom request and is
+never written into `runs.domain_id`. The confirmation page shows no model, no result and
+no verification, because none exists.
+
+**§10 form** restructured into the six specified sections with a review summary.
+Unimplemented outputs are marked "Not built yet". The submit action reads "Submit
+engineering request" for custom requests, never "Get my results".
+
+**§11 styling** — all ten remaining `rounded-[2px]` occurrences replaced, and the
+application's primary buttons moved from a navy fill to the brand fill with navy text,
+matching the corporate buttons.
+
+**§12 upload** — "Add supporting files", drag and drop, camera capture as a separate
+mobile control, and **files beyond the limit are reported rather than silently dropped**,
+which the previous `.slice(0, 5)` did.
+
+**§13 service states** — loading, ready, and unavailable are now distinct. A failed
+`/domains` request is reported as an outage with a retry, not converted into an empty
+list. The industry catalogue stays usable while the service is down.
+
+## Verification — measured
+
+| Check | Result |
+|---|---|
+| Backend `pytest` | **142 passed, 1 skipped** (was 134; 8 new custom-request tests) |
+| `npx tsc --noEmit` | clean |
+| `npm run lint` | clean |
+| `npm run build` | clean, 22 routes |
+| `npm run check:math` | 58 items, all typeset cleanly |
+| All 14 pages | HTTP 200 |
+| Custom request end to end | `REQ-…` created through the proxy, state `RECEIVED_FOR_ASSESSMENT`, one append-only event, detail page 200, and no result/model/verification on the record |
+| §14 separation | `domain_id=academic-scheduling` → 422 `Unknown domain`; the qualified path still routes `hvac` → `cycling_v1` |
+| Proxy allowlist | custom-request routes permitted; `/docs` still 404 |
+| §3 schematic | `0 0 320 190` for the process drawing, `-8 -8 296 206` elsewhere, one visible `<figcaption>` |
+| §6 header | "Powered by AGX Technologies" and "Back to AGX Technologies" present; `agxtechnologies` gone |
+| Catalogue | 42 entries, 42 unique ids, all domain ids match the backend |
+| §10 placeholders | zero developer text in production HTML |
+
+## Delivery evidence I could not produce
+
+§17 and V3.2 §9 ask for desktop, mobile, header and request-page screenshots and a
+screen recording. **I cannot capture screenshots or video, and cannot drive a browser**,
+so none were produced. The development frame-time readout in the hero remains the way to
+obtain real performance figures on an actual device.
+
+§16 asks for testing at 375/390/430/768/1024/1440/1920px and on real iPhone Safari and
+Android Chrome. **Those were not performed.** Responsive behaviour was checked by
+auditing breakpoint rules and overflow, which is not the same thing and is not offered
+as a substitute.
+
+Photographs remain unsupplied, so §4's asset library is still empty and §5's photographic
+presentation cannot be judged. The industry detail pages now fall back to the relevant
+schematic rather than rendering an empty band.

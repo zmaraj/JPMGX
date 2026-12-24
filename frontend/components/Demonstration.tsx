@@ -184,7 +184,7 @@ export function Demonstration() {
                 <button
                   type="button"
                   onClick={retry}
-                  className="mt-3 rounded-[2px] border border-rule-strong px-4 py-2 text-sm font-medium text-navy transition-colors hover:border-navy hover:text-navy"
+                  className="mt-3 rounded-lg border border-rule-strong px-4 py-2 text-sm font-medium text-navy transition-colors hover:border-navy hover:text-navy"
                 >
                   Try again
                 </button>

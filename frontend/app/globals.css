@@ -294,3 +294,34 @@ details > summary::-webkit-details-marker {
     break-inside: avoid;
   }
 }
+
+/* --- Animated hero mathematics, directives V3.1 and V3.2 ----------------------
+   Pure white expressions and light steel-blue numerals, at the sizes set by V3.2
+   section 3. Depth comes from the per-layer opacity in AnimatedHeroBackground, not
+   from colour, so the foreground reads crisply against the navy. */
+
+.agx-eq {
+  color: #ffffff;
+  font-size: 1.45rem;
+  line-height: 1.3;
+}
+
+.agx-eq .katex {
+  font-size: 1em;
+  color: inherit;
+}
+
+.agx-num {
+  color: #d5deec;
+  font-size: 1.125rem;
+}
+
+@media (max-width: 767px) {
+  .agx-eq {
+    font-size: 1.125rem;
+  }
+
+  .agx-num {
+    font-size: 0.95rem;
+  }
+}

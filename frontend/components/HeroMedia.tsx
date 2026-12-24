@@ -1,23 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatedHeroBackground } from "@/components/AnimatedHeroBackground";
 import { getVideo } from "@/lib/assets";
 
 /**
- * The homepage hero, directive sections 5 and 6.
+ * The homepage hero, directives V2.1 sections 5 and 6, and V3.1.
  *
- * When licensed engineering footage has been cleared in the asset registry this
- * plays it full-bleed behind stationary headline and calls to action: muted,
- * inline on mobile, looping, with a poster still, a visible pause control, and a
- * static fallback if the browser refuses autoplay. Reduced-motion visitors get the
- * poster and no playback.
+ * Two possible backgrounds, both with a single pause control in front of the viewer:
  *
- * No footage has been cleared yet, and section 6 forbids both AI-generated footage
- * and empty media placeholders. Until real footage is supplied the hero renders a
- * composed editorial treatment instead — a deep navy field carrying the headline,
- * which is section 10's sanctioned "simpler editorial layout" rather than a hole in
- * the page. Dropping a cleared entry into the registry switches it over with no
- * layout change.
+ *   - Licensed engineering footage, once an entry is cleared in the asset registry:
+ *     muted, inline on mobile, looping, with a poster still and a static fallback if
+ *     the browser refuses autoplay.
+ *   - Otherwise the animated mathematics background, which is the V3.1 identity and
+ *     needs no video file, no external asset and no generated imagery.
+ *
+ * The headline and calls to action are a stationary foreground layer in both cases.
  */
 export function HeroMedia({
   videoId = "hero",
@@ -27,22 +25,30 @@ export function HeroMedia({
   videoId?: string;
   /** Headline and calls to action. Stationary while the background moves. */
   children: ReactNode;
-  /** Short caption for the footage, shown bottom-left when video is playing. */
+  /** Short caption for the background, shown beside the pause control. */
   overlayLabel?: string;
 }) {
   const video = getVideo(videoId);
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [mathPaused, setMathPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const [frameMs, setFrameMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
-    // Reduced motion: leave it paused on the poster. Autoplay refused by policy:
-    // also leave it paused on the poster. In both cases `playing` stays false, the
-    // control reads "Play", and no extra state is needed.
+    // Reduced motion, or autoplay refused by policy: leave it on the poster. In both
+    // cases `playing` stays false and the control reads "Play".
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
     el.play()
       .then(() => setPlaying(true))
       .catch(() => {
@@ -50,7 +56,7 @@ export function HeroMedia({
       });
   }, [video]);
 
-  function toggle() {
+  function toggleVideo() {
     const el = ref.current;
     if (!el) return;
     if (el.paused) {
@@ -63,11 +69,18 @@ export function HeroMedia({
     }
   }
 
+  const running = video ? playing : !mathPaused;
+  const toggle = video ? toggleVideo : () => setMathPaused((p) => !p);
+  const label = video ? "background video" : "background animation";
+
+  // Development only: an actual frame-time reading, so performance can be measured
+  // on a real device rather than estimated. Never shipped to production.
+  const showPerf = process.env.NODE_ENV === "development";
+
   return (
     <section className="relative isolate flex min-h-[32rem] items-end overflow-hidden bg-navy lg:min-h-[min(82vh,46rem)]">
       {video ? (
         <>
-          {/* Fixed aspect wrapper, so the media cannot shift layout as it loads. */}
           <video
             ref={ref}
             className="absolute inset-0 -z-10 h-full w-full object-cover"
@@ -81,28 +94,40 @@ export function HeroMedia({
             {video.webm && <source src={video.webm} type="video/webm" />}
             <source src={video.mp4} type="video/mp4" />
           </video>
-          {/* Overlay for text readability over moving footage. */}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy/90 via-navy/65 to-navy/40" aria-hidden />
+          <div
+            className="absolute inset-0 -z-10 bg-gradient-to-t from-navy/90 via-navy/65 to-navy/40"
+            aria-hidden
+          />
         </>
       ) : (
-        <EditorialField />
+        <AnimatedHeroBackground
+          paused={mathPaused}
+          onFrame={showPerf ? setFrameMs : undefined}
+        />
       )}
 
       <div className="relative w-full pb-14 pt-24 lg:pb-20 lg:pt-32">{children}</div>
 
-      {video && (
+      {/* One pause control, governing whichever background is active. Hidden when the
+          visitor has asked for reduced motion, since nothing is moving to pause. */}
+      {!reduced && (
         <div className="absolute bottom-4 right-4 z-10 flex items-center gap-3">
+          {showPerf && frameMs !== null && (
+            <span className="num rounded bg-navy/70 px-2 py-1 text-[11px] text-on-navy-muted">
+              {(1000 / frameMs).toFixed(0)} fps · {frameMs.toFixed(1)} ms
+            </span>
+          )}
           {overlayLabel && (
             <span className="hidden text-[11px] text-white/70 sm:inline">{overlayLabel}</span>
           )}
           <button
             type="button"
             onClick={toggle}
-            aria-pressed={playing}
-            aria-label={playing ? "Pause background video" : "Play background video"}
+            aria-pressed={running}
+            aria-label={running ? `Pause ${label}` : `Play ${label}`}
             className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/40 bg-navy/50 text-white transition-colors hover:bg-navy/80"
           >
-            {playing ? (
+            {running ? (
               <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden>
                 <rect x="2" y="1" width="3.5" height="12" rx="1" />
                 <rect x="8.5" y="1" width="3.5" height="12" rx="1" />
@@ -115,43 +140,6 @@ export function HeroMedia({
           </button>
         </div>
       )}
-
-      {video && !playing && (
-        <span className="sr-only">
-          Background video is paused. Use the play control to start it.
-        </span>
-      )}
     </section>
-  );
-}
-
-/**
- * The static editorial treatment used while no licensed footage exists: a navy
- * field with a faint engineering rule grid and a steel-blue horizon. Deliberately
- * architectural rather than decorative, and it carries no claim to be a photograph.
- */
-function EditorialField() {
-  return (
-    <div className="absolute inset-0 -z-10 bg-navy" aria-hidden>
-      <svg className="h-full w-full" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1200 700">
-        <defs>
-          <linearGradient id="agx-hero-wash" x1="0" y1="0" x2="0.35" y2="1">
-            <stop offset="0%" stopColor="#8097BC" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#10243A" stopOpacity="0" />
-          </linearGradient>
-          <pattern id="agx-hero-grid" width="60" height="60" patternUnits="userSpaceOnUse">
-            <path d="M60 0H0v60" fill="none" stroke="#D5DEEC" strokeOpacity="0.09" strokeWidth="1" />
-          </pattern>
-        </defs>
-        <rect width="1200" height="700" fill="url(#agx-hero-grid)" />
-        <rect width="1200" height="700" fill="url(#agx-hero-wash)" />
-        {/* A measured horizon and section marks, in the language of a drawing sheet. */}
-        <path d="M0 512h1200" stroke="#8097BC" strokeOpacity="0.4" strokeWidth="1.5" />
-        <path d="M0 560h1200" stroke="#8097BC" strokeOpacity="0.16" strokeWidth="1" />
-        {[180, 420, 660, 900, 1140].map((x) => (
-          <path key={x} d={`M${x} 496v32`} stroke="#8097BC" strokeOpacity="0.45" strokeWidth="1.5" />
-        ))}
-      </svg>
-    </div>
   );
 }

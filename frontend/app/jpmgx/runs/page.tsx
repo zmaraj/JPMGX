@@ -42,7 +42,7 @@ export default function Runs() {
                 <td className="num py-4 pr-4 text-body">{fmtDate(r.created_at)}</td>
                 <td className="py-4 text-right">
                   <span className="inline-flex items-center gap-2 text-navy">
-                    <span className={`h-1.5 w-1.5 rounded-[2px] ${STATE_TONE[r.state]}`} aria-hidden />
+                    <span className={`h-1.5 w-1.5 rounded-lg ${STATE_TONE[r.state]}`} aria-hidden />
                     {STATE_LABEL[r.state]}
                   </span>
                 </td>

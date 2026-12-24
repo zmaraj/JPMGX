@@ -32,6 +32,20 @@ CREATE TABLE IF NOT EXISTS runs (
   decision_note TEXT,
   decided_at TEXT
 );
+CREATE TABLE IF NOT EXISTS custom_requests (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  state TEXT NOT NULL,
+  industry_id TEXT NOT NULL,
+  industry_name TEXT NOT NULL,
+  catalogue_version TEXT NOT NULL,
+  equipment TEXT,
+  problem_text TEXT NOT NULL,
+  technical_info TEXT,
+  requested_outputs_json TEXT NOT NULL,
+  missing_parameters TEXT,
+  files_json TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS events (
   seq INTEGER PRIMARY KEY AUTOINCREMENT,
   run_id TEXT NOT NULL,
@@ -136,3 +150,74 @@ def record_decision(run_id: str, decision: str, note: str) -> None:
         c.execute("UPDATE runs SET state=?, decision=?, decision_note=?, decided_at=? WHERE id=?",
                   (state, decision, note, now(), run_id))
         add_event(c, run_id, decision, {"note": note})
+
+
+# --- Custom engineering requests -------------------------------------------------------
+#
+# Directive V3.0 sections 9 and 14. An intake industry with no qualified mathematical
+# model cannot be calculated, but the need still has to be captured. These records are
+# deliberately kept apart from `runs`: a custom request has no model, no inputs, no
+# result and no verification, and must never be presented as a completed calculation.
+#
+# `industry_id` is an intake catalogue identifier and is stored only here. It is never
+# written into `runs.domain_id`, which accepts computational domain identifiers alone.
+
+CUSTOM_STATE_RECEIVED = "RECEIVED_FOR_ASSESSMENT"
+
+
+def create_custom_request(
+    request_id: str,
+    industry_id: str,
+    industry_name: str,
+    catalogue_version: str,
+    equipment: str,
+    problem_text: str,
+    technical_info: str,
+    requested_outputs: list[str],
+    missing_parameters: str,
+    files: list[dict[str, Any]],
+) -> None:
+    with connect() as c:
+        c.execute(
+            "INSERT INTO custom_requests (id, created_at, state, industry_id, industry_name, "
+            "catalogue_version, equipment, problem_text, technical_info, requested_outputs_json, "
+            "missing_parameters, files_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                request_id, now(), CUSTOM_STATE_RECEIVED, industry_id, industry_name,
+                catalogue_version, equipment, problem_text, technical_info,
+                json.dumps(requested_outputs), missing_parameters, json.dumps(files),
+            ),
+        )
+        add_event(c, request_id, "custom_request_received", {
+            "industry_id": industry_id,
+            "catalogue_version": catalogue_version,
+            "requested_outputs": requested_outputs,
+            "files": len(files),
+        })
+
+
+def get_custom_request(request_id: str) -> dict[str, Any] | None:
+    with connect() as c:
+        row = c.execute("SELECT * FROM custom_requests WHERE id = ?", (request_id,)).fetchone()
+        if row is None:
+            return None
+        out = dict(row)
+        out["files"] = json.loads(out.pop("files_json"))
+        out["requested_outputs"] = json.loads(out.pop("requested_outputs_json"))
+        events = c.execute(
+            "SELECT ts, type, payload_json FROM events WHERE run_id = ? ORDER BY seq", (request_id,)
+        )
+        out["events"] = [
+            {"ts": e["ts"], "type": e["type"], "payload": json.loads(e["payload_json"])} for e in events
+        ]
+        return out
+
+
+def list_custom_requests(limit: int = 50) -> list[dict[str, Any]]:
+    with connect() as c:
+        rows = c.execute(
+            "SELECT id, created_at, state, industry_id, industry_name FROM custom_requests "
+            "ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [dict(r) for r in rows]

@@ -185,6 +185,87 @@ def decide(run_id: str, req: DecisionRequest):
     return store.get_run(run_id)
 
 
+# --- Custom engineering requests -------------------------------------------------------
+
+
+class CustomRequest(BaseModel):
+    """Intake for a problem with no qualified mathematical model (directive V3.0 §9).
+
+    `industry_id` is a client-intake catalogue identifier, NOT a computational domain.
+    It is stored with the custom request and is never written into a run's domain_id,
+    which accepts registered domain identifiers only (§14)."""
+
+    industry_id: str
+    industry_name: str
+    catalogue_version: str
+    problem_text: str
+    equipment: str = ""
+    technical_info: str = ""
+    requested_outputs: list[str] = []
+    missing_parameters: str = ""
+
+
+ALLOWED_OUTPUTS = {
+    "mathematical_analysis",
+    "engineering_diagnostics",
+    "simulation",
+    "performance_optimization",
+    "interactive_visualization",
+    "technical_report",
+    "independent_verification",
+}
+
+
+@app.post("/custom-requests")
+def create_custom_request(req: CustomRequest):
+    """Record a problem for custom engineering assessment.
+
+    This does not calculate anything and returns no result. It exists so that a need
+    outside the qualified model registry is captured rather than force-fitted to a
+    model that does not apply."""
+    problem = req.problem_text.strip()
+    if not problem:
+        raise ValidationError("Describe the problem.", "problem_text")
+    if len(problem) > MAX_TEXT_CHARS:
+        raise ValidationError(
+            f"The problem statement is limited to {MAX_TEXT_CHARS:,} characters.", "problem_text"
+        )
+    if not req.industry_id.strip():
+        raise ValidationError("Choose an industry.", "industry_id")
+
+    unknown = [o for o in req.requested_outputs if o not in ALLOWED_OUTPUTS]
+    if unknown:
+        raise ValidationError(f"Unknown requested output: {unknown[0]}.", "requested_outputs")
+
+    request_id = f"REQ-{uuid.uuid4().hex[:8].upper()}"
+    store.create_custom_request(
+        request_id=request_id,
+        industry_id=req.industry_id.strip()[:120],
+        industry_name=req.industry_name.strip()[:200],
+        catalogue_version=req.catalogue_version.strip()[:60],
+        equipment=req.equipment.strip()[:200],
+        problem_text=problem,
+        technical_info=req.technical_info.strip()[:MAX_TEXT_CHARS],
+        requested_outputs=req.requested_outputs,
+        missing_parameters=req.missing_parameters.strip()[:2000],
+        files=[],
+    )
+    return store.get_custom_request(request_id)
+
+
+@app.get("/custom-requests")
+def list_custom_requests():
+    return {"custom_requests": store.list_custom_requests()}
+
+
+@app.get("/custom-requests/{request_id}")
+def custom_request_detail(request_id: str):
+    record = store.get_custom_request(request_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Custom request not found.")
+    return record
+
+
 @app.get("/runs")
 def runs():
     return {"runs": store.list_runs()}

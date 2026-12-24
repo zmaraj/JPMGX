@@ -193,7 +193,7 @@ export default function RunPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="rounded-[2px] border border-rule-strong bg-white px-4 py-2 text-[13px] font-medium text-navy transition-colors hover:border-navy hover:text-navy print:hidden"
+          className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-rule-strong bg-white px-4 text-[13px] font-medium text-navy transition-colors hover:border-navy hover:bg-pale print:hidden"
         >
           Print or save as PDF
         </button>
@@ -312,7 +312,7 @@ export default function RunPage() {
                   <button
                     onClick={calculate}
                     disabled={busy}
-                    className="w-full rounded-[2px] bg-navy px-5 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-navy-deep disabled:cursor-not-allowed disabled:bg-rule-strong"
+                    className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-5 text-[14px] font-medium text-navy transition-colors hover:bg-steel-light disabled:cursor-not-allowed disabled:bg-rule disabled:text-faint"
                   >
                     {busy ? "Calculating…" : result ? "Recalculate" : "Calculate"}
                   </button>
@@ -468,21 +468,21 @@ export default function RunPage() {
                     <button
                       onClick={() => decide("approve")}
                       disabled={busy || !result.verification.passed}
-                      className="w-full rounded-[2px] bg-navy px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-navy-deep disabled:cursor-not-allowed disabled:bg-rule-strong"
+                      className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-4 text-[14px] font-medium text-navy transition-colors hover:bg-steel-light disabled:cursor-not-allowed disabled:bg-rule disabled:text-faint"
                     >
                       Approve
                     </button>
                     <button
                       onClick={() => decide("revise")}
                       disabled={busy}
-                      className="w-full rounded-[2px] border border-rule-strong px-4 py-2.5 text-[14px] font-medium text-navy transition-colors hover:border-navy"
+                      className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-rule-strong px-4 text-[14px] font-medium text-navy transition-colors hover:border-navy hover:bg-pale"
                     >
                       Request revision
                     </button>
                     <button
                       onClick={() => decide("reject")}
                       disabled={busy}
-                      className="w-full rounded-[2px] border border-rule-strong px-4 py-2.5 text-[14px] font-medium text-bad transition-colors hover:border-bad"
+                      className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-rule-strong px-4 text-[14px] font-medium text-bad transition-colors hover:border-bad hover:bg-pale"
                     >
                       Reject
                     </button>

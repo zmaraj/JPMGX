@@ -33,7 +33,7 @@ const CAPTIONS: Record<Kind, string> = {
   drone_hover_v1: "Four-rotor thrust and weight — schematic",
   ideal_capacitor_endpoint_v1: "DC bus capacitance — schematic",
   pump_affinity_v1: "Pump and variable-frequency drive — schematic",
-  process: "Problem to verified result — schematic",
+  process: "Problem to verified result",
 };
 
 function Drawing({ kind }: { kind: Kind }) {
@@ -179,6 +179,24 @@ function Drawing({ kind }: { kind: Kind }) {
   }
 }
 
+/**
+ * Per-kind coordinate space, directive V3.0 section 3.
+ *
+ * The process drawing runs out to x=305 (the approval circle sits at cx=278 with
+ * r=10, and its label is wider still), so a 280-unit box clipped it. It gets 320.
+ * Every other drawing fits inside 0..280 by 0..190 and is given eight units of
+ * padding on each side so no stroke touches the frame.
+ */
+const VIEW_BOX: Record<Kind, string> = {
+  process: "0 0 320 190",
+  cycling_v1: "-8 -8 296 206",
+  cooling_cop_v1: "-8 -8 296 206",
+  radio_horizon_v1: "-8 -8 296 206",
+  drone_hover_v1: "-8 -8 296 206",
+  ideal_capacitor_endpoint_v1: "-8 -8 296 206",
+  pump_affinity_v1: "-8 -8 296 206",
+};
+
 export function Schematic({
   kind,
   aspect = "3/2",
@@ -188,18 +206,32 @@ export function Schematic({
   kind: Kind;
   aspect?: string;
   className?: string;
+  /** Set false where the surrounding layout already names the drawing. */
   showCaption?: boolean;
 }) {
   return (
-    <figure
-      className={`relative flex flex-col justify-center overflow-hidden rounded-lg border border-rule bg-pale ${className}`}
-      style={{ aspectRatio: aspect }}
-    >
-      <svg viewBox="0 0 280 190" className="h-full w-full text-navy" role="img" aria-label={CAPTIONS[kind]}>
-        <Drawing kind={kind} />
-      </svg>
+    <figure className={`flex flex-col ${className}`}>
+      <div
+        className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-rule bg-pale p-3"
+        style={{ aspectRatio: aspect }}
+      >
+        <svg
+          viewBox={VIEW_BOX[kind]}
+          preserveAspectRatio="xMidYMid meet"
+          className="h-full w-full text-navy"
+          // With a caption shown, the figure/figcaption pairing already names the
+          // drawing, so the graphic is hidden from assistive technology to stop the
+          // same text being announced twice (V3.0 section 3). Without a caption the
+          // graphic carries the name itself.
+          {...(showCaption
+            ? { "aria-hidden": true as const }
+            : { role: "img" as const, "aria-label": CAPTIONS[kind] })}
+        >
+          <Drawing kind={kind} />
+        </svg>
+      </div>
       {showCaption && (
-        <figcaption className="absolute bottom-0 left-0 right-0 border-t border-rule bg-white/80 px-3 py-1.5 text-[11px] text-muted">
+        <figcaption className="mt-2 text-[12px] leading-snug text-muted">
           {CAPTIONS[kind]}
         </figcaption>
       )}

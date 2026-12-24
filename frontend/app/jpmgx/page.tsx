@@ -19,13 +19,13 @@ export default function WorkbenchHome() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/jpmgx/start"
-              className="rounded-[2px] bg-navy px-6 py-3 text-[15px] font-medium text-white transition-colors hover:bg-navy-deep"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand px-6 text-[15px] font-medium text-navy transition-colors hover:bg-steel-light"
             >
               Start a new request
             </Link>
             <Link
               href="/jpmgx/runs"
-              className="rounded-[2px] border border-rule-strong bg-white px-6 py-3 text-[15px] font-medium text-navy transition-colors hover:border-navy hover:text-navy"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-rule-strong bg-white px-6 text-[15px] font-medium text-navy transition-colors hover:border-navy hover:bg-pale"
             >
               Open request history
             </Link>
