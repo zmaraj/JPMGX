@@ -16,8 +16,18 @@ export type PhotographAsset = {
   id: string;
   /** Path under frontend/public, e.g. "/photographs/hero-plant.jpg". */
   file: string;
-  /** Plain description of what the photograph shows, used as alt text. */
+  /** Plain description of what the asset shows, used as alt text. */
   alt: string;
+  /**
+   * Whether this is a real photograph or a synthetic image.
+   *
+   * V3.0 section 4: generated imagery is permitted only when it is identified as
+   * illustrative and never presented as a photograph of an AGX facility or of
+   * manufacturer-certified equipment. The Photograph component renders a visible
+   * "Illustration" label for this kind, so the distinction reaches the reader
+   * rather than living only in the registry.
+   */
+  kind: "photograph" | "illustration";
   width: number;
   height: number;
   source: string;
@@ -44,10 +54,22 @@ export type ManufacturerLogo = {
 const PHOTOGRAPHS = (photographs.assets ?? []) as PhotographAsset[];
 const LOGOS = (logos.manufacturers ?? []) as ManufacturerLogo[];
 
-/** The cleared photograph for this slot, or null when none has been supplied yet. */
+/** The cleared asset for this slot, or null when none has been supplied yet. */
 export function getPhotograph(id: string): PhotographAsset | null {
   const asset = PHOTOGRAPHS.find((a) => a.id === id);
-  return asset && asset.status === "cleared" ? asset : null;
+  if (!asset || asset.status !== "cleared") return null;
+  // A cleared entry with no `kind` would be published unlabelled, so treat the
+  // omission as an illustration: the cautious reading, not the flattering one.
+  return { ...asset, kind: asset.kind === "photograph" ? "photograph" : "illustration" };
+}
+
+/** Outstanding slots, for the development summary. */
+export function assetSummary(): { cleared: number; pending: number; illustrations: number } {
+  return {
+    cleared: PHOTOGRAPHS.filter((a) => a.status === "cleared").length,
+    pending: PHOTOGRAPHS.filter((a) => a.status === "pending").length,
+    illustrations: PHOTOGRAPHS.filter((a) => a.status === "cleared" && a.kind !== "photograph").length,
+  };
 }
 
 /** Logos are published only when a person has confirmed the usage is authorized. */

@@ -121,6 +121,13 @@ export type CustomRequestRecord = {
   requested_outputs: string[];
   events: RunEvent[];
 };
+export type CustomRequestSummary = {
+  id: string;
+  created_at: string;
+  state: string;
+  industry_id: string;
+  industry_name: string;
+};
 export type Health = {
   status: string;
   models: number;
@@ -197,6 +204,10 @@ export const api = {
       body: JSON.stringify({ model_id: modelId, inputs }),
     }),
   /** Records a problem that has no qualified model. Calculates nothing (V3.0 §9). */
+  customRequests: () =>
+    request<{ custom_requests: CustomRequestSummary[] }>("/custom-requests").then(
+      (r) => r.custom_requests,
+    ),
   createCustomRequest: (body: CustomRequestInput) =>
     request<CustomRequestRecord>("/custom-requests", {
       method: "POST",

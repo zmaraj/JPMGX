@@ -47,16 +47,29 @@ export function Photograph({
       >
         <Image
           src={asset.file}
-          alt={asset.alt}
+          alt={
+            asset.kind === "illustration" ? `${asset.alt} (illustration)` : asset.alt
+          }
           fill
           sizes={sizes}
           priority={priority}
           loading={priority ? undefined : "lazy"}
           className="object-cover"
         />
-        {asset.attribution && (
-          <figcaption className="absolute bottom-0 right-0 bg-navy/75 px-2 py-1 text-[11px] text-white">
-            {asset.attribution}
+        {(asset.kind === "illustration" || asset.attribution) && (
+          <figcaption className="absolute bottom-0 right-0 flex items-center gap-2 bg-navy/80 px-2 py-1 text-[11px] text-white">
+            {/* V3.0 section 4: synthetic imagery is labelled on the page, not only in
+                the registry, so it is never mistaken for a photograph of real AGX or
+                manufacturer equipment. */}
+            {asset.kind === "illustration" && (
+              <span className="font-medium uppercase tracking-wide">Illustration</span>
+            )}
+            {asset.kind === "illustration" && asset.attribution && (
+              <span className="opacity-60" aria-hidden>
+                ·
+              </span>
+            )}
+            {asset.attribution && <span>{asset.attribution}</span>}
           </figcaption>
         )}
       </figure>

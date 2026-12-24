@@ -1,22 +1,40 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ButtonLink, Container, Kicker, StatusLabel } from "@/components/primitives";
+import { ButtonLink, Container, Kicker } from "@/components/primitives";
+import { CONTACT, mailto } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Submit an engineering problem to AGX Technologies or request a demonstration.",
+  description: `Submit an engineering problem to AGX Technologies, or contact ${CONTACT.name} directly.`,
 };
 
 /**
  * Contact, directive section 9.9.
  *
- * Section 3 forbids non-functional interface controls, so this page does not present a
- * message form that has nowhere to send a message: there is no contact endpoint in the
- * backend yet. It offers the route that genuinely works today, which is submitting the
- * problem through the workbench, plus an email address when one has been configured.
- * No telephone number, postal address or email is invented here.
+ * Section 3 forbids non-functional interface controls, so there is no message form
+ * here: there is no contact endpoint in the backend to receive one. Every action on
+ * this page works — the workbench accepts a problem directly, and the telephone and
+ * email links open the reader's own client.
  */
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
+const ROUTES = [
+  {
+    label: "Telephone",
+    value: CONTACT.phoneDisplay,
+    href: `tel:${CONTACT.phoneE164}`,
+    note: `Speak to ${CONTACT.name} directly.`,
+  },
+  {
+    label: "Email",
+    value: CONTACT.email,
+    href: mailto("Enquiry for AGX Technologies"),
+    note: "General enquiries and partnerships.",
+  },
+  {
+    label: "Request a demonstration",
+    value: CONTACT.email,
+    href: mailto("Request for a JPMGX demonstration"),
+    note: "Walk through the platform against a problem of your own.",
+  },
+];
 
 export default function ContactPage() {
   return (
@@ -24,10 +42,10 @@ export default function ContactPage() {
       <section className="border-b border-rule">
         <Container className="py-16 lg:py-24">
           <Kicker>Contact</Kicker>
-          <h1 className="serif mt-3 max-w-4xl text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.06] text-navy">
+          <h1 className="serif h-section mt-4 max-w-4xl">
             Bring us your next engineering challenge.
           </h1>
-          <p className="mt-6 max-w-2xl text-[1.0625rem] leading-relaxed text-body">
+          <p className="measure mt-6 text-[1.0625rem] leading-relaxed text-body lg:text-[1.1875rem]">
             Describe the problem and we will tell you plainly whether there is a qualified way to
             calculate it. If there is not, we will say so rather than approximate one.
           </p>
@@ -36,19 +54,18 @@ export default function ContactPage() {
 
       <section>
         <Container className="py-16 lg:py-24">
-          <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
+          <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
             <div>
-              <h2 className="serif text-[1.75rem] leading-tight text-navy">
-                Submit a problem
-              </h2>
-              <p className="mt-4 text-[1.0625rem] leading-relaxed text-body">
+              <h2 className="serif h-sub">Submit a problem</h2>
+              <p className="measure mt-4 text-[1.0625rem] leading-relaxed text-body">
                 The fastest route is to run it yourself. Describe the situation in the workbench,
                 confirm the values that were understood from your description, and the calculation
-                service will return a result with its verification record attached. There is no
-                account to create.
+                service returns a result with its record attached. There is no account to create.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <ButtonLink href="/jpmgx/start">Open the workbench</ButtonLink>
+                <ButtonLink href="/jpmgx/start" className="group" withArrow>
+                  Open the workbench
+                </ButtonLink>
                 <ButtonLink href="/platform" variant="secondary">
                   What it can calculate
                 </ButtonLink>
@@ -56,25 +73,26 @@ export default function ContactPage() {
             </div>
 
             <div>
-              <h2 className="serif text-[1.75rem] leading-tight text-navy">
-                Request a demonstration
-              </h2>
-              <p className="mt-4 text-[1.0625rem] leading-relaxed text-body">
-                For a walkthrough of the platform against a problem of your own, get in touch
-                directly.
+              <h2 className="serif h-sub">Speak to us</h2>
+              <p className="measure mt-4 text-[1.0625rem] leading-relaxed text-body">
+                {CONTACT.name}, {CONTACT.role}.
               </p>
 
-              {CONTACT_EMAIL ? (
-                <div className="mt-7 divide-y divide-rule border-y border-rule">
+              <div className="mt-7 divide-y divide-rule border-y border-rule">
+                {ROUTES.map((route) => (
                   <a
-                    href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Request for a JPMGX demonstration")}`}
-                    className="group flex items-center justify-between gap-6 py-5"
+                    key={route.label + route.href}
+                    href={route.href}
+                    className="group flex items-center justify-between gap-6 py-5 transition-colors hover:text-navy"
                   >
-                    <span>
+                    <span className="min-w-0">
                       <span className="block text-[1.0625rem] font-medium text-navy">
-                        Request a demonstration
+                        {route.label}
                       </span>
-                      <span className="num mt-0.5 block text-[15px] text-body">{CONTACT_EMAIL}</span>
+                      <span className="num mt-0.5 block truncate text-[15px] text-body">
+                        {route.value}
+                      </span>
+                      <span className="mt-0.5 block text-[14px] text-muted">{route.note}</span>
                     </span>
                     <span
                       aria-hidden
@@ -83,48 +101,8 @@ export default function ContactPage() {
                       &rarr;
                     </span>
                   </a>
-                  <a
-                    href={`mailto:${CONTACT_EMAIL}`}
-                    className="group flex items-center justify-between gap-6 py-5"
-                  >
-                    <span>
-                      <span className="block text-[1.0625rem] font-medium text-navy">
-                        General enquiries
-                      </span>
-                      <span className="num mt-0.5 block text-[15px] text-body">{CONTACT_EMAIL}</span>
-                    </span>
-                    <span
-                      aria-hidden
-                      className="shrink-0 text-navy transition-transform duration-200 group-hover:translate-x-1"
-                    >
-                      &rarr;
-                    </span>
-                  </a>
-                </div>
-              ) : (
-                <div className="mt-7 border border-dashed border-rule-strong bg-offwhite p-6">
-                  <StatusLabel tone="warn">Contact address not configured</StatusLabel>
-                  <p className="mt-3 text-[15px] leading-relaxed text-body">
-                    No published contact address has been set for this deployment, and AGX does not
-                    display one it has not been given. Set{" "}
-                    <code className="font-mono text-[13px] text-navy">
-                      NEXT_PUBLIC_CONTACT_EMAIL
-                    </code>{" "}
-                    to publish it here, or route enquiries through a form endpoint once one exists.
-                  </p>
-                  <p className="mt-3 text-[15px] leading-relaxed text-body">
-                    In the meantime, the workbench accepts a problem directly and keeps it on the
-                    record:{" "}
-                    <Link
-                      href="/jpmgx/start"
-                      className="border-b border-brand pb-0.5 font-medium text-navy"
-                    >
-                      submit a problem
-                    </Link>
-                    .
-                  </p>
-                </div>
-              )}
+                ))}
+              </div>
             </div>
           </div>
         </Container>

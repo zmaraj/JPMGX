@@ -52,7 +52,7 @@ export default function CompanyPage() {
               <div className="aspect-[4/5] max-w-[300px]">
                 <Photograph
                   id="founder"
-                  brief="Portrait photograph of Phillip Maraj, Founder. Supplied by AGX Technologies."
+                  brief="Portrait photograph of Dilip Maraj, Founder. Supplied by AGX Technologies."
                   aspect="4/5"
                   sizes="300px"
                 />
@@ -61,7 +61,7 @@ export default function CompanyPage() {
             <Reveal delay={100}>
               <Kicker>Founder</Kicker>
               <h2 className="serif mt-3 text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.12] text-navy">
-                Phillip Maraj
+                Dilip Maraj
               </h2>
               <div className="mt-6 space-y-5 text-[1.0625rem] leading-relaxed text-body">
                 <p>
@@ -70,7 +70,7 @@ export default function CompanyPage() {
                   it. That sequence is what makes an engineering result something you can rely on.
                 </p>
                 <p>
-                  Phillip Maraj founded AGX Technologies to hold software to the same sequence, so
+                  Dilip Maraj founded AGX Technologies to hold software to the same sequence, so
                   that a client receives an answer with its workings attached rather than an answer
                   they are asked to trust.
                 </p>
