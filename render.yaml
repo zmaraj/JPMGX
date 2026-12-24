@@ -1,0 +1,43 @@
+# Render blueprint for the AGX calculation service.
+#
+# This deploys the BACKEND only. The Next.js frontend goes to Vercel, which talks to
+# this service server-side through its own /api/agx proxy, so the two are configured
+# independently and this service never needs to be called from a browser.
+#
+# To use: Render dashboard -> New -> Blueprint -> point at this repository.
+
+services:
+  - type: web
+    name: agx-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -e .
+    startCommand: uvicorn agx.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+
+      # The frontend reaches this service server-side, so no browser origin needs
+      # cross-origin access. Left narrow deliberately.
+      - key: AGX_CORS_ORIGINS
+        value: "http://localhost:3000"
+
+      # Where the SQLite database lives.
+      #
+      # On the free plan the filesystem is EPHEMERAL: this file is destroyed on every
+      # deploy and on every restart after an idle spin-down, so saved requests do not
+      # survive. That is acceptable for a public demonstration using synthetic values,
+      # which is what /legal/security says this release is for.
+      #
+      # To keep request history, attach a persistent disk (a paid Render feature) and
+      # point AGX_DB at it by uncommenting the disk block and the value below:
+      #
+      #   - key: AGX_DB
+      #     value: /var/data/agx.db
+      #
+      # disk:
+      #   name: agx-data
+      #   mountPath: /var/data
+      #   sizeGB: 1
