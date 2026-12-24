@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Container } from "@/components/primitives";
-import { CONTACT, mailto } from "@/lib/contact";
 
 /** Multi-column corporate footer, directive section 9.10. */
 const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
@@ -55,24 +54,6 @@ export function SiteFooter() {
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-on-navy-muted">
               Computational intelligence for engineering, science and the physical world.
             </p>
-            <ul className="mt-5 space-y-1.5 text-sm">
-              <li>
-                <a
-                  href={`tel:${CONTACT.phoneE164}`}
-                  className="num text-on-navy-muted transition-colors hover:text-white"
-                >
-                  {CONTACT.phoneDisplay}
-                </a>
-              </li>
-              <li>
-                <a
-                  href={mailto("Enquiry for AGX Technologies")}
-                  className="text-on-navy-muted transition-colors hover:text-white"
-                >
-                  {CONTACT.email}
-                </a>
-              </li>
-            </ul>
           </div>
           {COLUMNS.map((col) => (
             <div key={col.heading}>

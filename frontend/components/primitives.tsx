@@ -13,9 +13,13 @@ const BUTTON_BASE =
   "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-medium transition-colors duration-200 disabled:cursor-not-allowed";
 
 export const BUTTON_VARIANTS = {
-  primary: "bg-brand text-navy hover:bg-steel-light disabled:bg-rule disabled:text-faint",
+  primary:
+    "bg-brand text-navy hover:bg-steel-light disabled:bg-disabled disabled:text-on-disabled",
+  /** The dominant action in a group, where a pale fill would not carry enough weight. */
+  strong:
+    "bg-navy text-white hover:bg-navy-deep disabled:bg-disabled disabled:text-on-disabled",
   secondary:
-    "border border-rule-strong bg-white text-navy hover:bg-pale hover:border-steel disabled:text-faint disabled:border-rule",
+    "border border-rule-strong bg-white text-navy hover:bg-pale hover:border-steel disabled:bg-disabled disabled:text-on-disabled disabled:border-transparent",
   /** For use over photography or video: high contrast against a dark overlay. */
   onDark:
     "bg-white text-navy hover:bg-steel-light disabled:bg-white/50 disabled:text-faint",

@@ -420,8 +420,22 @@ export function AnimatedHeroBackground({
 
         const x = (1 - d.t) * (width + d.width) - d.width;
         const y = d.y * height + d.drift * (d.t - 0.5) * 2 + py * 10 * cfg.speed;
+
+        // Keep expressions out of the headline column on desktop. They fade as they
+        // approach it rather than being clipped, so they read as passing behind the
+        // page rather than hitting an invisible wall. On narrow screens the headline
+        // sits over the whole hero, so the scrim handles readability instead.
+        let clear = 1;
+        if (!narrow()) {
+          const right = x + d.width;          // trailing edge of the expression
+          const guard = width * 0.46;         // where the headline column ends
+          const feather = width * 0.14;
+          if (right < guard) clear = 0;
+          else if (right < guard + feather) clear = (right - guard) / feather;
+        }
+
         el.style.transform = `translate3d(${x + px * 22 * cfg.speed}px, ${y}px, 0) scale(${cfg.scale})`;
-        el.style.opacity = String(a * cfg.opacity);
+        el.style.opacity = String(a * cfg.opacity * clear);
       }
     }
 

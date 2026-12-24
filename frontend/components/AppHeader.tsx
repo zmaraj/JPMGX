@@ -31,11 +31,11 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-rule bg-white">
-      <div className="mx-auto flex h-20 max-w-[1400px] items-center gap-6 px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-10">
+      <div className="mx-auto flex h-20 max-w-[1400px] items-center gap-3 px-5 sm:gap-6 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-10">
         {/* Brand, visually separated from the navigation */}
         <Link href="/jpmgx" className="flex shrink-0 flex-col justify-center leading-none lg:justify-self-start">
           <span className="serif text-[22px] tracking-tight">JPMGX</span>
-          <span className="mt-1 text-[11px] leading-none text-muted">
+          <span className="mt-1 hidden text-[11px] leading-none text-muted sm:block">
             Powered by AGX Technologies
           </span>
         </Link>
@@ -77,7 +77,7 @@ export function AppHeader() {
         <div className="ml-auto flex items-center gap-2 lg:hidden">
           <Link
             href="/jpmgx/start"
-            className="inline-flex min-h-[44px] items-center rounded-lg bg-brand px-4 text-[14px] font-medium text-navy"
+            className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg bg-brand px-3.5 text-[13px] font-medium text-navy sm:px-4 sm:text-[14px]"
           >
             New request
           </Link>

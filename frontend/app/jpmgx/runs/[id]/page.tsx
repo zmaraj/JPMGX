@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Photograph } from "@/components/Photograph";
+import { Schematic } from "@/components/Schematic";
 import { StatusDot, StatusLabel } from "@/components/primitives";
 import { api, ApiError, type ModelInfo, type Run } from "@/lib/api";
 import { EXAMPLES } from "@/lib/examples";
@@ -51,6 +52,16 @@ function Panel({
     </section>
   );
 }
+
+/** Models that have a schematic drawing to stand in for a photograph. */
+const SCHEMATIC_FOR_MODEL = new Set([
+  "cycling_v1",
+  "cooling_cop_v1",
+  "radio_horizon_v1",
+  "drone_hover_v1",
+  "ideal_capacitor_endpoint_v1",
+  "pump_affinity_v1",
+]);
 
 const LOWER_TABS = ["Verification", "Equations and limits", "History"] as const;
 type LowerTab = (typeof LOWER_TABS)[number];
@@ -246,9 +257,6 @@ export default function RunPage() {
               <p className="text-[14px] font-medium text-navy">
                 {EXAMPLES.find((e) => e.id === model.id)?.title ?? model.name}
               </p>
-              <p className="mt-1 font-mono text-[11px] text-faint">
-                {model.id} · v{model.version}
-              </p>
               {editable && run.state === "AWAITING_REVIEW" && (
                 <button
                   type="button"
@@ -312,7 +320,7 @@ export default function RunPage() {
                   <button
                     onClick={calculate}
                     disabled={busy}
-                    className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-5 text-[14px] font-medium text-navy transition-colors hover:bg-steel-light disabled:cursor-not-allowed disabled:bg-rule disabled:text-faint"
+                    className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-5 text-[14px] font-medium text-navy transition-colors hover:bg-steel-light disabled:cursor-not-allowed disabled:bg-disabled disabled:text-on-disabled"
                   >
                     {busy ? "Calculating…" : result ? "Recalculate" : "Calculate"}
                   </button>
@@ -379,18 +387,27 @@ export default function RunPage() {
             </Panel>
           )}
 
-          <Panel title="Equipment">
-            <Photograph
-              id={`equipment-${model?.id ?? "unknown"}`}
-              brief={
-                model
-                  ? `Photograph of the equipment this model applies to: ${model.name}. Real installation, in its operating environment.`
-                  : "Photograph of the equipment, once a model has been chosen."
-              }
-              aspect="16/9"
-              sizes="(min-width: 1024px) 640px, 100vw"
-            />
-          </Panel>
+          {/* Only shown when there is something to show: an empty framed box reads
+              as a loading failure. Falls back to the model's schematic where no
+              licensed photograph has been cleared for that equipment. */}
+          {model && (
+            <Panel title="Equipment">
+              <Photograph
+                id={`equipment-${model.id}`}
+                brief={`Photograph of the equipment this model applies to: ${model.name}.`}
+                aspect="16/9"
+                sizes="(min-width: 1024px) 640px, 100vw"
+                fallback={
+                  SCHEMATIC_FOR_MODEL.has(model.id) ? (
+                    <Schematic
+                      kind={model.id as Parameters<typeof Schematic>[0]["kind"]}
+                      aspect="16/9"
+                    />
+                  ) : null
+                }
+              />
+            </Panel>
+          )}
         </div>
 
         {/* RIGHT — results and decision */}
@@ -468,7 +485,7 @@ export default function RunPage() {
                     <button
                       onClick={() => decide("approve")}
                       disabled={busy || !result.verification.passed}
-                      className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-4 text-[14px] font-medium text-navy transition-colors hover:bg-steel-light disabled:cursor-not-allowed disabled:bg-rule disabled:text-faint"
+                      className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-navy px-4 text-[14px] font-medium text-white transition-colors hover:bg-navy-deep disabled:cursor-not-allowed disabled:bg-disabled disabled:text-on-disabled"
                     >
                       Approve
                     </button>

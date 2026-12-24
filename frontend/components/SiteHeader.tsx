@@ -49,8 +49,8 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-rule bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-[1200px] items-center gap-8 px-6 py-3.5 lg:px-10">
-        <Link href="/" className="serif shrink-0 text-[19px] leading-none">
+      <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-5 py-3.5 sm:gap-8 sm:px-6 lg:px-10">
+        <Link href="/" className="serif shrink-0 text-[17px] leading-none sm:text-[19px]">
           AGX&nbsp;Technologies
         </Link>
 
@@ -122,7 +122,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/jpmgx"
-            className="inline-flex min-h-[44px] items-center rounded-lg bg-brand px-5 text-[15px] font-medium text-navy transition-colors duration-200 hover:bg-steel-light"
+            className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg bg-brand px-3.5 text-[13px] font-medium text-navy transition-colors duration-200 hover:bg-steel-light sm:px-5 sm:text-[15px]"
           >
             Launch JPMGX
           </Link>

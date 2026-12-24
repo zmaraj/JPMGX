@@ -47,6 +47,11 @@
   --color-on-navy-muted: #9fb0c7;
   --color-on-navy-rule: rgba(213, 222, 236, 0.22);
 
+  /* Disabled controls are grey, never a pale blue: a pale blue fill next to the
+     brand fill is what made the Approve button read as already disabled. */
+  --color-disabled: #e4e4e6;
+  --color-on-disabled: #80808a;
+
   --color-ok: #2f6f55;
   --color-warn: #8a5a00;
   --color-bad: #a4261b;
